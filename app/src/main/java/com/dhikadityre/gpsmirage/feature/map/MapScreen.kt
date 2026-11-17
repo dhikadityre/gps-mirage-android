@@ -83,6 +83,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.animation.core.spring
@@ -179,9 +181,12 @@ fun MapScreen(
         permLauncher.launch(permissions.toTypedArray())
     }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+
     LaunchedEffect(uiState.event) {
         when (val event = uiState.event) {
             is MapEvent.ShowSnackbar -> {
+                snackbarHostState.showSnackbar(event.message)
                 viewModel.clearEvent()
             }
             is MapEvent.MockStarted -> {
@@ -211,7 +216,9 @@ fun MapScreen(
         }
     }
 
-    Scaffold { innerPadding ->
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { innerPadding ->
         val isDarkTheme = MaterialTheme.colorScheme.background == DesertNight
 
         Box(
@@ -695,6 +702,26 @@ private fun OsmMapView(
                     mapView.controller.animateTo(
                         GeoPoint(selectedCoordinate.latitude, selectedCoordinate.longitude)
                     )
+                    lastAnimatedCoord = selectedCoordinate
+                }
+            }
+
+            // In CENTER_PIN mode or on programmatically diverged coordinate (e.g. Hard Reset),
+            // auto-pan camera to selectedCoordinate if mapCenter diverges significantly from selectedCoordinate
+            if (selectedCoordinate != null && selectedCoordinate != lastAnimatedCoord) {
+                val currentCenter = mapView.mapCenter
+                val isDiverged = currentCenter == null ||
+                    Math.abs(currentCenter.latitude - selectedCoordinate.latitude) > 0.0001 ||
+                    Math.abs(currentCenter.longitude - selectedCoordinate.longitude) > 0.0001
+
+                if (isDiverged) {
+                    hasUserInteracted = false
+                    val targetGeoPoint = GeoPoint(selectedCoordinate.latitude, selectedCoordinate.longitude)
+                    if (mapView.width > 0 && mapView.height > 0) {
+                        mapView.controller.animateTo(targetGeoPoint)
+                    } else {
+                        mapView.post { mapView.controller.setCenter(targetGeoPoint) }
+                    }
                     lastAnimatedCoord = selectedCoordinate
                 }
             }

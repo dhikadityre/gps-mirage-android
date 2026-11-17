@@ -245,6 +245,12 @@ class MockLocationService : Service() {
         val lm = locationManager ?: return
         DUAL_PROVIDERS.forEach { provider ->
             try {
+                lm.clearTestProviderLocation(provider)
+            } catch (_: Exception) {}
+            try {
+                lm.setTestProviderEnabled(provider, false)
+            } catch (_: Exception) {}
+            try {
                 lm.removeTestProvider(provider)
             } catch (_: Exception) {}
         }

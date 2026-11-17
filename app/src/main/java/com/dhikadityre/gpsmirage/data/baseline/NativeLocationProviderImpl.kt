@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import androidx.core.content.ContextCompat
@@ -52,6 +53,7 @@ class NativeLocationProviderImpl @Inject constructor(
 
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
+                if (location.isMockLocation()) return
                 val data = location.toNativeData()
                 trySend(data)
             }
@@ -84,7 +86,7 @@ class NativeLocationProviderImpl @Inject constructor(
             // Permission revoked concurrently
         } catch (_: Exception) {}
 
-        // Emit cached last known location immediately if available
+        // Emit cached last known location immediately if available and not from mock
         getLastKnownLocation()?.let { trySend(it) }
 
         awaitClose {
@@ -100,8 +102,8 @@ class NativeLocationProviderImpl @Inject constructor(
         if (!hasLocationPermission()) return null
 
         return try {
-            val gpsLoc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            val netLoc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            val gpsLoc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.takeUnless { it.isMockLocation() }
+            val netLoc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.takeUnless { it.isMockLocation() }
             val best = when {
                 gpsLoc != null && netLoc != null -> if (gpsLoc.time >= netLoc.time) gpsLoc else netLoc
                 gpsLoc != null -> gpsLoc
@@ -112,6 +114,15 @@ class NativeLocationProviderImpl @Inject constructor(
             null
         } catch (_: Exception) {
             null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun Location.isMockLocation(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            isMock
+        } else {
+            isFromMockProvider
         }
     }
 

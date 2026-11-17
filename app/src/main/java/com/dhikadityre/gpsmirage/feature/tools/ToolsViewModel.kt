@@ -92,7 +92,10 @@ class ToolsViewModel @Inject constructor(
         mockLocationManager.stop()
         mapResetCoordinator.requestReset(ResetMode.SOFT)
         _uiState.update {
-            it.copy(message = "Soft Reset Berhasil: Mock dihentikan & GPS fisik pulih")
+            it.copy(
+                isMockRunning = false,
+                message = "Soft Reset Berhasil: Mock dihentikan & GPS fisik pulih"
+            )
         }
     }
 
@@ -100,7 +103,10 @@ class ToolsViewModel @Inject constructor(
         mockLocationManager.stop()
         mapResetCoordinator.requestReset(ResetMode.HARD)
         _uiState.update {
-            it.copy(message = "Hard Reset Berhasil: Mock dihentikan, GPS fisik pulih, & Map kembali ke kondisi awal")
+            it.copy(
+                isMockRunning = false,
+                message = "Hard Reset Berhasil: Mock dihentikan, GPS fisik pulih, & Map kembali ke kondisi awal"
+            )
         }
     }
 

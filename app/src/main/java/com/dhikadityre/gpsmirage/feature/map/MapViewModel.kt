@@ -125,12 +125,11 @@ class MapViewModel @Inject constructor(
                 previewingLocationName = null,
                 distanceToAnchorMeters = dist,
                 isWithinRadius = isWithin,
-                event = MapEvent.AnimateCamera(anchor)
+                event = MapEvent.ShowSnackbar("Hard Reset Berhasil: Mock dihentikan, GPS fisik pulih, & Map kembali ke posisi awal")
             )
         }
 
         resolveAddress(anchor, withDelay = false)
-        _uiState.update { it.copy(event = MapEvent.ShowSnackbar("Hard Reset Berhasil: Mock dihentikan, GPS fisik pulih, & Map kembali ke posisi awal")) }
     }
 
     private fun handlePreviewRequest(request: MapPreviewRequest) {
